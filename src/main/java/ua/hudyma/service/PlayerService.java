@@ -1,6 +1,7 @@
 package ua.hudyma.service;
 
 import jakarta.persistence.EntityNotFoundException;
+import jakarta.persistence.NoResultException;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.log4j.Log4j2;
@@ -16,8 +17,9 @@ import ua.hudyma.mapper.PlayerMapper;
 import ua.hudyma.repository.PlayerRepository;
 import ua.hudyma.domain.resource.enums.ResourceType;
 
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static ua.hudyma.domain.towns.enums.UniqueBuildingType.TREASURY;
 import static ua.hudyma.enums.Faction.RAMPART;
@@ -96,6 +98,34 @@ public class PlayerService {
         return player.getResourceMap();
     }
 
+    @Transactional(readOnly = true)
+    public String getMostTownsPossessor() {
+        return getAllPlayers()
+                .stream()
+                .max(Comparator
+                        .comparingInt(player -> player
+                                .getTownsList()
+                                .size()))
+                .orElseThrow(NoResultException::new)
+                .getName();
+
+    }
+
+    private List<Player> getAllPlayers() {
+        return playerRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Integer> getPlayersTownPossessionMap(){
+        return getAllPlayers()
+                .stream()
+                .collect(Collectors.toMap(
+                        Player::getName,
+                        player -> player
+                                .getTownsList()
+                                .size()));
+    }
+
     public Player getPlayer(Long playerId) {
         return playerRepository
                 .findById(playerId)
@@ -116,7 +146,7 @@ public class PlayerService {
         //need to check if it's 7th day of the week
         var playerList = playerRepository.findAll();
         for (Player player : playerList) {
-            Map<ResourceType, Integer> resourceMap = null;
+            Map<ResourceType, Integer> resourceMap;
             var goldWithIncome = 0;
             var playerGold = 0;
             var townList = player.getTownsList();

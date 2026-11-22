@@ -1,4 +1,4 @@
-package ua.hudyma.service;
+package ua.hudyma.controller;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -8,6 +8,9 @@ import ua.hudyma.domain.players.dto.PlayerRespDto;
 import ua.hudyma.domain.players.dto.ResourcesReqDto;
 import ua.hudyma.domain.resource.enums.MineType;
 import ua.hudyma.domain.resource.enums.ResourceType;
+import ua.hudyma.service.PlayerService;
+import ua.hudyma.service.RandomService;
+import ua.hudyma.service.ResourceService;
 
 import java.util.List;
 import java.util.Map;
@@ -20,6 +23,16 @@ public class PlayerController {
     private final PlayerService playerService;
     private final ResourceService resourceService;
     private final RandomService randomService;
+
+    @GetMapping("/getMostTownsPossessor")
+    public ResponseEntity<String> getMostTownsPossessor (){
+        return ResponseEntity.ok(playerService.getMostTownsPossessor());
+    }
+
+    @GetMapping("/getPlayersTownPossessionMap")
+    public ResponseEntity<Map<String, Integer>> getPlayersTownPossessionMap(){
+        return ResponseEntity.ok(playerService.getPlayersTownPossessionMap());
+    }
 
     @GetMapping("/generateRandom")
     public ResponseEntity<List<PlayerRespDto>> generateRandom
