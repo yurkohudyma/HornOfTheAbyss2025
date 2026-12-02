@@ -59,9 +59,10 @@ class SpellController {
     @GetMapping("/cast")
     public ResponseEntity<String> castSpell (
             @RequestParam String heroId,
-            @RequestParam String spell){
+            @RequestParam String spell,
+            @RequestParam String creatureSlotId){
         return ResponseEntity.ok(spellService
-                .castSpell(heroId, spell));
+                .castSpell(heroId, spell, creatureSlotId));
     }
 
     @GetMapping("/calcSpellDamage")

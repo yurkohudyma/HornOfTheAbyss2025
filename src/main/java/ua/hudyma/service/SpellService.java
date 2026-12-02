@@ -7,6 +7,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ua.hudyma.domain.artifact.ArtifactProperties;
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
+import ua.hudyma.domain.creatures.dto.CreatureSlot;
+import ua.hudyma.domain.creatures.dto.ModifiableData;
+import ua.hudyma.domain.creatures.enums.ModifiableSkill;
 import ua.hudyma.domain.heroes.Hero;
 import ua.hudyma.domain.heroes.HeroParams;
 import ua.hudyma.domain.heroes.enums.ArtifactSlot;
@@ -31,6 +34,7 @@ import static ua.hudyma.domain.heroes.HeroParams.CUR_SPELL_POINTS;
 import static ua.hudyma.domain.heroes.HeroParams.MAX_SPELL_POINTS;
 import static ua.hudyma.domain.heroes.enums.SecondarySkill.*;
 import static ua.hudyma.domain.heroes.enums.SkillLevel.BASIC;
+import static ua.hudyma.domain.heroes.enums.SkillLevel.EXPERT;
 import static ua.hudyma.domain.spells.converter.SpellRegistry.resolveAllLevelSpells;
 import static ua.hudyma.domain.towns.enums.CommonBuildingType.MAGE_GUILD;
 import static ua.hudyma.service.HeroService.getIntelligenceLevel;
@@ -88,7 +92,7 @@ public class SpellService {
     }
 
     @Transactional
-    public String castSpell(String heroId, String spellName) {
+    public String castSpell(String heroId, String spellName, String creatureSlotId) {
         var hero = getHero(heroId);
         var spellBook = hero.getSpellBook();
         var enumSchool = SpellRegistry.fromCode(spellName);
@@ -104,19 +108,61 @@ public class SpellService {
         var parametersMap = getOrCreateParamMap(hero);
         syncSpellPointsValues(parametersMap, hero);
         var currentSpellPoints = parametersMap.get(CUR_SPELL_POINTS);
+        var secondarySkillMap = hero.getSecondarySkillMap();
         var manaCostModifier = getSecondarySkillManaCostModifier
                 (enumSchool.getSpellLevel(),
-                        hero.getSecondarySkillMap(),
+                        secondarySkillMap,
                         enumProperty.getSpellSchool());
         int spellPointsLeft = currentSpellPoints - manaCost - manaCostModifier;
         if (spellPointsLeft < 0) throw new SpellPointsShortageException
                 (hero.getName() + "'s spell points = " + currentSpellPoints + ", " +
                         "while spell cost = " + manaCost);
         parametersMap.put(CUR_SPELL_POINTS, spellPointsLeft);
-        //var skillModifierMap = enumProperty.getSkillModifierMap(); //todo if spell modifies hero Primary Skills
-        //var targetCreatureSet = enumProperty.getTargetCreatureSet(); //todo implem these to provide creatures impact
-        //var spellAction = enumSchool.getSpellAction(); //todo differentiate spell activity scope
+        var spellAction = enumSchool.getSpellAction();
+        var spellSchool = SpellRegistry.retrieveSpellSchoolBySpell(enumSchool);
+        var secondarySkill = retrieveMagicwiseSecondarySchool(spellSchool);
+        var skillLevel = secondarySkillMap.get(secondarySkill);
+        if (skillLevel != null && spellAction == SpellAction.BUF){
+            var modifiedValuesList = enumSchool.getModifiedValuesList();
+            var skillLevelIndex = modifiedValuesList.get(skillLevel.ordinal());
+            modifyHeroArmyCreaturesDataMap(hero.getArmyList(), skillLevelIndex, creatureSlotId, skillLevel);
+        }
         return "Spell " + spellName + " HAS been succ cast";
+    }
+
+    private void modifyHeroArmyCreaturesDataMap(List<CreatureSlot> armyList, float skillLevelIndex,
+                                                String creatureSlotId, SkillLevel skillLevel) {
+        int skillLevelInteger = (int) skillLevelIndex;
+        if (skillLevel == EXPERT) {
+            armyList.forEach(creatureSlot -> {
+                var modifiableDataMap = creatureSlot.getModifiableDataMap();
+                applyModifiedValueToCreature(skillLevelInteger, modifiableDataMap);
+            });
+        }
+        else {
+            var modifiableDataMap = armyList
+                    .stream()
+                    .filter(creatureSlot -> creatureSlot
+                            .getSlotId()
+                            .equals(creatureSlotId))
+                    .findFirst()
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Requested Creature Slot " + creatureSlotId + " not found in hero Army List"))
+                    .getModifiableDataMap();
+            applyModifiedValueToCreature(skillLevelInteger, modifiableDataMap);
+        }
+    }
+
+    private static void applyModifiedValueToCreature(int skillLevelInteger, Map<ModifiableSkill, ModifiableData> modifiableDataMap) {
+        modifiableDataMap.put(ModifiableSkill.ATTACK, new ModifiableData
+                (modifiableDataMap.get(ModifiableSkill.ATTACK).getCurrentValue(),
+                        modifiableDataMap.get(ModifiableSkill.ATTACK).getCurrentValue() + skillLevelInteger));
+        modifiableDataMap.put(ModifiableSkill.DEFENSE, new ModifiableData
+                (modifiableDataMap.get(ModifiableSkill.DEFENSE).getCurrentValue(),
+                        modifiableDataMap.get(ModifiableSkill.DEFENSE).getCurrentValue() + skillLevelInteger));
+        modifiableDataMap.put(ModifiableSkill.SPEED, new ModifiableData
+                (modifiableDataMap.get(ModifiableSkill.SPEED).getCurrentValue(),
+                        modifiableDataMap.get(ModifiableSkill.SPEED).getCurrentValue() + skillLevelInteger));
     }
 
     static void syncSpellPointsValues(Map<HeroParams, Integer> paramMap, Hero hero) {

@@ -62,7 +62,7 @@ public class CommonBuildService {
                             ("Grail building " + buildingType + " already exists in " +  town.getName());
                 }
                 grailTown.getUniqueBuildingSet().add(grailType.toString());
-                //hero.getBackpackInventoryList().remove(ArtifactSlotDisposition.GRAIL); //todo temporarily
+                //hero.getBackpackInventoryList().remove(ArtifactSlotDisposition.GRAIL); // temporarily
                 log.info("{} has been emerged in {}", grailType, town.getName());
                 grailBuildingService.build(grailType, grailTown);
             }
