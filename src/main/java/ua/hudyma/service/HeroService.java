@@ -7,7 +7,8 @@ import lombok.SneakyThrows;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ua.hudyma.domain.artifact.ArtifactProperties;
+import ua.hudyma.domain.artifact.Artifact;
+import ua.hudyma.domain.artifact.ArtifactSlot;
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
 import ua.hudyma.domain.creatures.CreatureType;
 import ua.hudyma.domain.creatures.converter.CreatureTypeRegistry;
@@ -32,7 +33,7 @@ import java.util.stream.Collectors;
 
 import static ua.hudyma.domain.creatures.enums.CreatureSkill.*;
 import static ua.hudyma.domain.heroes.HeroParams.*;
-import static ua.hudyma.domain.heroes.enums.ArtifactSlot.*;
+import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 import static ua.hudyma.domain.heroes.enums.HeroSpecialtyType.SECONDARY_SKILL;
 import static ua.hudyma.domain.heroes.enums.PrimarySkill.KNOWLEDGE;
 import static ua.hudyma.domain.heroes.enums.SecondarySkill.*;
@@ -361,7 +362,7 @@ public class HeroService {
         var accumulatedExperience = 0;
         for (String artifact : artifactsList) {
             try {
-                var artifactProp = ArtifactProperties.valueOf(artifact);
+                var artifactProp = Artifact.valueOf(artifact);
                 var expirienceValue = artifactProp.getExpirienceValue();
                 if (heroOwnsArtifact(hero, artifact)) {
                     accumulatedExperience += expirienceValue;
@@ -413,7 +414,7 @@ public class HeroService {
     public HeroRespDto syncHeroSkillsUponArtifactAttachment
             (String heroId, String artifactName) {
         var hero = getHero(heroId);
-        var artifact = ArtifactProperties.valueOf(artifactName);
+        var artifact = Artifact.valueOf(artifactName);
         var artifactAction = artifact.getArtifactAction();
         var actionData = artifact.getActionData();
         Map<PrimarySkill, Integer> primarySkillsMap;
@@ -452,8 +453,8 @@ public class HeroService {
                 }
                 syncSpellPointsValues(hero);
             }
-            case COMPLEX, MODIFIER, ENEMY_DEBOOST -> throw new IllegalArgumentException
-                    ("COMPLEX/ENEMY_BOOST/MODIFIER/VISIBILITY " +
+            case COMBO, MODIFIER, ENEMY_DEBOOST -> throw new IllegalArgumentException
+                    ("COMBO/ENEMY_BOOST/MODIFIER/VISIBILITY " +
                             "action in ARTIFACTS not supported");
             case ALL_AIR_SPELLS, ALL_EARTH_SPELLS, ALL_FIRE_SPELLS, ALL_WATER_SPELLS ->
                     log.info(" ::: attaching Tome of Magic");
@@ -474,7 +475,7 @@ public class HeroService {
     @Transactional
     public HeroRespDto syncHeroSkillsUponArtifactDetachment(String heroId, String artifactName) {
         var hero = getHero(heroId);
-        var artifactProperties = ArtifactProperties.valueOf(artifactName);
+        var artifactProperties = Artifact.valueOf(artifactName);
         var artifactPropMap = artifactProperties.getActionData();
         Map<PrimarySkill, Integer> heroSkillMap;
         Map<HeroParams, Integer> parametersMap;
@@ -503,7 +504,7 @@ public class HeroService {
                     });
                 }
             }
-            case COMPLEX, MODIFIER, ENEMY_DEBOOST, VISIBILITY -> log.info(" :::: do NOTHING");
+            case COMBO, MODIFIER, ENEMY_DEBOOST, VISIBILITY -> log.info(" :::: do NOTHING");
             case ALL_AIR_SPELLS, ALL_EARTH_SPELLS, ALL_FIRE_SPELLS, ALL_WATER_SPELLS ->
                     log.info(" ::: detaching Tome of Magic");
         }

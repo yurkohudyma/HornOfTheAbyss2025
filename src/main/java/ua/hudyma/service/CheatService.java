@@ -32,7 +32,7 @@ import java.util.stream.IntStream;
 
 import static ua.hudyma.domain.creatures.enums.creaturetypes.CastleCreatureType.ARCHANGEL;
 import static ua.hudyma.domain.creatures.enums.creaturetypes.NecropolisCreatureType.BLACK_KNIGHT;
-import static ua.hudyma.domain.heroes.enums.ArtifactSlot.*;
+import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 
 @Service
 @RequiredArgsConstructor

@@ -5,14 +5,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import ua.hudyma.domain.artifact.ArtifactProperties;
+import ua.hudyma.domain.artifact.Artifact;
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
 import ua.hudyma.domain.creatures.dto.CreatureSlot;
 import ua.hudyma.domain.creatures.dto.ModifiableData;
 import ua.hudyma.domain.creatures.enums.ModifiableSkill;
 import ua.hudyma.domain.heroes.Hero;
 import ua.hudyma.domain.heroes.HeroParams;
-import ua.hudyma.domain.heroes.enums.ArtifactSlot;
+import ua.hudyma.domain.artifact.ArtifactSlot;
 import ua.hudyma.domain.heroes.enums.PrimarySkill;
 import ua.hudyma.domain.heroes.enums.SecondarySkill;
 import ua.hudyma.domain.heroes.enums.SkillLevel;
@@ -29,7 +29,7 @@ import java.security.SecureRandom;
 import java.util.*;
 import java.util.stream.Collectors;
 
-import static ua.hudyma.domain.artifact.ArtifactProperties.*;
+import static ua.hudyma.domain.artifact.Artifact.*;
 import static ua.hudyma.domain.heroes.HeroParams.CUR_SPELL_POINTS;
 import static ua.hudyma.domain.heroes.HeroParams.MAX_SPELL_POINTS;
 import static ua.hudyma.domain.heroes.enums.SecondarySkill.*;
@@ -269,7 +269,7 @@ public class SpellService {
 
     private static boolean miscInventoryContainsSpecificTomeOfMagicBook(
             Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap,
-            ArtifactProperties specificTomeOfMagic) {
+            Artifact specificTomeOfMagic) {
         for (Map.Entry<ArtifactSlot, ArtifactSlotDisposition> entry : miscInventoryMap.entrySet()) {
             if (entry.getValue().name().equals(specificTomeOfMagic.name())) {
                 return true;
@@ -278,7 +278,7 @@ public class SpellService {
         return false;
     }
 
-    private static ArtifactProperties resolveTomeOfMagic(SpellSchool spellSchool) {
+    private static Artifact resolveTomeOfMagic(SpellSchool spellSchool) {
         return switch (spellSchool) {
             case EARTH -> TOME_OF_EARTH_MAGIC;
             case FIRE -> TOME_OF_FIRE_MAGIC;

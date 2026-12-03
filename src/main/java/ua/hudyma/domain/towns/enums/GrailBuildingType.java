@@ -12,8 +12,9 @@ import java.util.EnumMap;
 import java.util.Map;
 
 import static ua.hudyma.domain.artifact.ArtifactAction.*;
-import static ua.hudyma.domain.creatures.enums.CreatureSkill.GROWTH;
-import static ua.hudyma.domain.creatures.enums.CreatureSkill.SPEED;
+import static ua.hudyma.domain.creatures.enums.CreatureSkill.*;
+import static ua.hudyma.domain.creatures.enums.CreatureSkill.ATTACK;
+import static ua.hudyma.domain.creatures.enums.CreatureSkill.DEFENSE;
 import static ua.hudyma.domain.heroes.HeroParams.*;
 import static ua.hudyma.domain.heroes.enums.PrimarySkill.*;
 import static ua.hudyma.domain.heroes.enums.SecondarySkill.NECROMANCY;
@@ -63,7 +64,7 @@ public enum GrailBuildingType implements AbstractBuildingType {
              * Damage formula is 35 + n × 7 where n is the number of built buildings
              * (upgrades do not count separately) up to a maximum of 168.
              */
-            COMPLEX, Map.of (SpellAction.DAMAGE, Map.of (AirSpellSchool.LIGHTING_BOLT,
+            DAMAGE_SPELL, Map.of (SpellAction.DAMAGE, Map.of (AirSpellSchool.LIGHTING_BOLT,
                     "35 + built_dwelling_count x 7, max=168"))))),
     LODESTAR (COVE, toEnumMap(Map.of(
             MAP_MODIFIER, "movement_no_limitation",

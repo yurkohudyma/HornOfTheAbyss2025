@@ -1,7 +1,7 @@
 package ua.hudyma.domain.heroes.dto;
 
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
-import ua.hudyma.domain.heroes.enums.ArtifactSlot;
+import ua.hudyma.domain.artifact.ArtifactSlot;
 
 import java.util.Map;
 

@@ -1,7 +1,7 @@
 package ua.hudyma.domain.artifact;
 
 public enum ArtifactAction {
-    COMPLEX,
+    COMBO,
     MODIFIER,
     MAP_MODIFIER,
     ENEMY_DEBOOST,
@@ -14,5 +14,6 @@ public enum ArtifactAction {
     ALL_AIR_SPELLS,
     ALL_EARTH_SPELLS,
     ALL_SPELLS,
-    IGNORE_SPELL
+    IGNORE_SPELL,
+    DAMAGE_SPELL
 }

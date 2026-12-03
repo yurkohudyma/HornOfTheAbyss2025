@@ -4,19 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
-import ua.hudyma.domain.creatures.CreatureType;
-import ua.hudyma.domain.creatures.dto.CreatureRespDto;
 import ua.hudyma.domain.creatures.dto.CreatureSlot;
 import ua.hudyma.domain.heroes.dto.*;
-import ua.hudyma.domain.heroes.enums.ArtifactSlot;
 import ua.hudyma.dto.WarMachineRespDto;
 import ua.hudyma.enums.WarMachine;
 import ua.hudyma.service.HeroService;
 import ua.hudyma.service.RandomService;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/heroes")

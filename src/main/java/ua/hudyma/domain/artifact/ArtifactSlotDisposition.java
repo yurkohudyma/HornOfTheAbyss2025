@@ -2,10 +2,8 @@ package ua.hudyma.domain.artifact;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
-import ua.hudyma.domain.heroes.enums.ArtifactSlot;
 
-import static ua.hudyma.domain.heroes.enums.ArtifactSlot.*;
-import static ua.hudyma.domain.heroes.enums.ArtifactSlot.CATAPULT;
+import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 
 @Getter
 @RequiredArgsConstructor

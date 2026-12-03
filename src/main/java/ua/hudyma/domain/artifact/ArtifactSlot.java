@@ -1,7 +1,8 @@
-package ua.hudyma.domain.heroes.enums;
+package ua.hudyma.domain.artifact;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
+import ua.hudyma.domain.heroes.enums.EntityField;
 
 import static ua.hudyma.domain.heroes.enums.EntityField.*;
 
