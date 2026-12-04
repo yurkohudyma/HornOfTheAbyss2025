@@ -4,5 +4,7 @@ public enum EntityField {
     BODY,
     MISC,
     PROPRIETORY,
-    BACKPACK
+    BACKPACK,
+    LOCKED,
+    NOT_DEFINED
 }

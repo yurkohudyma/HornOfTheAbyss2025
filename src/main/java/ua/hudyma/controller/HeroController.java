@@ -47,13 +47,6 @@ public class HeroController {
         return ResponseEntity.ok(heroService.retrieveEquipmentPreset(number, heroId));
     }
 
-    @PostMapping("/sacrificeArtifacts")
-    public ResponseEntity<HeroExperienceRespDto>
-    sacrificeSelectedArtifacts (@RequestBody SacrificeArtifactsReqDto dto){
-        return ResponseEntity.ok(heroService
-                .sacrificeArtifactsForExperience(dto));
-    }
-
     @GetMapping("/getMovePoints")
     public ResponseEntity<MovemementPointsRespDto>
     updateAndFetchHeroMovementPoints
@@ -122,15 +115,7 @@ public class HeroController {
         return ResponseEntity.ok(heroService
                 .fetchHero(heroCode));
     }
-    @PatchMapping("/attachArtifact")
-    public ResponseEntity<HeroRespDto>
-    syncHeroSkillsUponArtifactAttachment(
-            @RequestParam String heroId,
-            @RequestParam String artifact) {
-        return ResponseEntity.ok(heroService
-                .syncHeroSkillsUponArtifactAttachment
-                        (heroId, artifact));
-    }
+
 
     @PatchMapping("/attachWarmachine")
     public ResponseEntity<WarMachineRespDto>
@@ -149,15 +134,6 @@ public class HeroController {
         return HttpStatus.GONE;
     }
 
-    @PatchMapping("/detachArtifact")
-    public ResponseEntity<HeroRespDto>
-    syncHeroSkillsUponArtifactDetachment(
-            @RequestParam String heroId,
-            @RequestParam String artifact) {
-        return ResponseEntity.ok(heroService
-                .syncHeroSkillsUponArtifactDetachment
-                        (heroId, artifact));
-    }
     @PatchMapping("/defaultPrimarySkills")
     public ResponseEntity<HeroRespDto> defaultPrimarySkills(
             @RequestParam String heroId) {

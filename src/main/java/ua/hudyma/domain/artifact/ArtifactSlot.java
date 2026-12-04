@@ -9,6 +9,8 @@ import static ua.hudyma.domain.heroes.enums.EntityField.*;
 @Getter
 @RequiredArgsConstructor
 public enum ArtifactSlot {
+    _NOT_DEFINED_ (NOT_DEFINED),
+    _LOCKED_SLOT (LOCKED),
     AMMO (PROPRIETORY),
     CAPE(BODY),
     CATAPULT(PROPRIETORY),

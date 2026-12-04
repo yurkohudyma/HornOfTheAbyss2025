@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import ua.hudyma.domain.artifact.Artifact;
 import ua.hudyma.domain.artifact.ArtifactSlot;
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
+import ua.hudyma.domain.artifact.ComboArtifact;
 import ua.hudyma.domain.creatures.CreatureType;
 import ua.hudyma.domain.creatures.converter.CreatureTypeRegistry;
 import ua.hudyma.domain.creatures.dto.CreatureSlot;
@@ -23,6 +24,7 @@ import ua.hudyma.enums.Faction;
 import ua.hudyma.enums.WarMachine;
 import ua.hudyma.exception.ArtifactAlreadyAttachedException;
 import ua.hudyma.exception.ArtifactFreeSlotMissingException;
+import ua.hudyma.exception.ArtifactNotFoundException;
 import ua.hudyma.mapper.HeroMapper;
 import ua.hudyma.repository.HeroRepository;
 import ua.hudyma.util.FixedSizeMap;
@@ -148,14 +150,60 @@ public class HeroService {
     };
 
     private final HeroMapper heroMapper;
-
     private final HeroRepository heroRepository;
-
     private final PlayerService playerService;
-
     private final ArmyHeroService armyHeroService;
-
     private final HeroCreatureService heroCreatureService;
+
+    public String combineArtifact(String heroId) {
+        var hero = getHero(heroId);
+        var bodyInventoryMap = hero.getBodyInventoryMap();
+        var comboArtifact = detectBodyComboArtifacts(bodyInventoryMap);
+        if (comboArtifact != ComboArtifact._NONE_) {
+            //todo provide mechanics for artifact assembly and slot-dispositioning
+            var artifactSlotSet = comboArtifact.getArtifactSlotSet();
+            bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
+                    ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
+            var initialArtifactSlot = comboArtifact.getInitialArtifactSlot();
+            var previousArtifact = bodyInventoryMap.putIfAbsent(initialArtifactSlot, ArtifactSlotDisposition._COMBO_);
+            if (previousArtifact != null) {
+                hero.getBackpackInventoryList().add(previousArtifact);
+            }
+            return comboArtifact + " has been ASSEMBLED for " + hero.getName();
+        } else {
+            var miscInventoryMap = hero.getMiscInventoryMap();
+            comboArtifact = detectMiscComboArtifacts(miscInventoryMap);
+            //todo provide mechanics for miscInvMap
+            if (comboArtifact != ComboArtifact._NONE_) {
+                return comboArtifact + " has been ASSEMBLED for " + hero.getName();
+            }
+        }
+        throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
+    }
+
+    private ComboArtifact detectMiscComboArtifacts(
+            Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap) {
+        var miscInvArtifacts = miscInventoryMap
+                .values()
+                .stream()
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
+        for (ComboArtifact combo : ComboArtifact.values()) {
+            var artifactSet = combo
+                    .getArtifactSet()
+                    .stream()
+                    .map(String::valueOf)
+                    .collect(Collectors.toSet());
+            if (artifactSet.containsAll(miscInvArtifacts)) {
+                return combo;
+            }
+        }
+        return ComboArtifact._NONE_;
+    }
+
+    private ComboArtifact detectBodyComboArtifacts(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
+        return ComboArtifact._NONE_;
+    }
 
     @SneakyThrows
     @Transactional
