@@ -159,13 +159,19 @@ public class HeroService {
         var hero = getHero(heroId);
         var bodyInventoryMap = hero.getBodyInventoryMap();
         var comboArtifact = detectBodyComboArtifacts(bodyInventoryMap);
-        if (comboArtifact != ComboArtifact._NONE_) {
-            //todo provide mechanics for artifact assembly and slot-dispositioning
-            var artifactSlotSet = comboArtifact.getArtifactSlotSet();
+        var initialArtifactSlot = comboArtifact.getInitialArtifactSlot();
+        var artifactSlotSet = comboArtifact.getArtifactSlotSet();
+        ArtifactSlotDisposition comboArtifactSlotDisposition = null;
+        try {
+            comboArtifactSlotDisposition = ArtifactSlotDisposition.valueOf(comboArtifact.name());
+        } catch (IllegalArgumentException ignored) {
+            log.error(comboArtifact + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + "ENUM file");
+        }
+        if (comboArtifact != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
             bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                     ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
-            var initialArtifactSlot = comboArtifact.getInitialArtifactSlot();
-            var previousArtifact = bodyInventoryMap.putIfAbsent(initialArtifactSlot, ArtifactSlotDisposition._COMBO_);
+            var previousArtifact = bodyInventoryMap
+                    .put(initialArtifactSlot, comboArtifactSlotDisposition);
             if (previousArtifact != null) {
                 hero.getBackpackInventoryList().add(previousArtifact);
             }
@@ -173,8 +179,14 @@ public class HeroService {
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
             comboArtifact = detectMiscComboArtifacts(miscInventoryMap);
-            //todo provide mechanics for miscInvMap
-            if (comboArtifact != ComboArtifact._NONE_) {
+            if (comboArtifact != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+                miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
+                ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
+                var previousArtifact = miscInventoryMap
+                        .put(initialArtifactSlot, comboArtifactSlotDisposition);
+                if (previousArtifact != null) {
+                    hero.getBackpackInventoryList().add(previousArtifact);
+                }
                 return comboArtifact + " has been ASSEMBLED for " + hero.getName();
             }
         }
@@ -183,18 +195,10 @@ public class HeroService {
 
     private ComboArtifact detectMiscComboArtifacts(
             Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap) {
-        var miscInvArtifacts = miscInventoryMap
-                .values()
-                .stream()
-                .map(String::valueOf)
-                .collect(Collectors.toSet());
+        var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
         for (ComboArtifact combo : ComboArtifact.values()) {
-            var artifactSet = combo
-                    .getArtifactSet()
-                    .stream()
-                    .map(String::valueOf)
-                    .collect(Collectors.toSet());
-            if (artifactSet.containsAll(miscInvArtifacts)) {
+            var comboArtifactSet = getStringifiedComboArtifactSet(combo);
+            if (miscInvArtifacts.containsAll(comboArtifactSet)) {
                 return combo;
             }
         }
@@ -202,7 +206,31 @@ public class HeroService {
     }
 
     private ComboArtifact detectBodyComboArtifacts(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
+        var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
+        for (ComboArtifact combo: ComboArtifact.values()) {
+            var comboArtifactSet = getStringifiedComboArtifactSet(combo);
+            if (bodyInvArtifacts.containsAll(comboArtifactSet)){
+                return combo;
+            }
+        }
         return ComboArtifact._NONE_;
+    }
+
+    private Set<String> getStringifiedComboArtifactSet(ComboArtifact combo) {
+        return combo
+                .getArtifactSet()
+                .stream()
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
+    }
+
+    private Set<String> getStringifiedMapValuesSet(
+            Map<ArtifactSlot, ArtifactSlotDisposition> map) {
+        return map
+                .values()
+                .stream()
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
     }
 
     @SneakyThrows
