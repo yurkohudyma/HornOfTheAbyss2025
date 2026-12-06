@@ -13,7 +13,7 @@ import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 @RequiredArgsConstructor
 public enum ComboArtifact {
 
-    Admiral_Hat(HELMET,
+    ADMIRAL_HAT(HELMET,
             Set.of(SEA_CAPTAINS_HAT, NECKLACE_OF_OCEAN_GUIDANCE),
             MAP_MODIFIER,
             Set.of(HELMET, NECKLACE)), //In addition to the regular bonuses, the Admiral's Hat gives these advantages:

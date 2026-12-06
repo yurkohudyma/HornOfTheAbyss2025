@@ -165,15 +165,16 @@ public class HeroService {
         try {
             comboArtifactSlotDisposition = ArtifactSlotDisposition.valueOf(comboArtifact.name());
         } catch (IllegalArgumentException ignored) {
-            log.error(comboArtifact + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + "ENUM file");
+            log.error(comboArtifact + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
         if (comboArtifact != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
             bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                     ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
             var previousArtifact = bodyInventoryMap
                     .put(initialArtifactSlot, comboArtifactSlotDisposition);
-            if (previousArtifact != null) {
-                hero.getBackpackInventoryList().add(previousArtifact);
+            var backPackInventoryList = getOrCreateBackpackInventoryList(hero);
+            if (previousArtifact != null && previousArtifact != ArtifactSlotDisposition._LOCKED_SLOT_) {
+                backPackInventoryList.add(previousArtifact);
             }
             return comboArtifact + " has been ASSEMBLED for " + hero.getName();
         } else {
@@ -184,8 +185,9 @@ public class HeroService {
                 ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
                 var previousArtifact = miscInventoryMap
                         .put(initialArtifactSlot, comboArtifactSlotDisposition);
-                if (previousArtifact != null) {
-                    hero.getBackpackInventoryList().add(previousArtifact);
+                if (previousArtifact != null && previousArtifact != ArtifactSlotDisposition._LOCKED_SLOT_) {
+                    var backPackInventoryList = getOrCreateBackpackInventoryList(hero);
+                    backPackInventoryList.add(previousArtifact);
                 }
                 return comboArtifact + " has been ASSEMBLED for " + hero.getName();
             }
