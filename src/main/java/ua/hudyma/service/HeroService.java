@@ -31,6 +31,7 @@ import ua.hudyma.util.FixedSizeMap;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static ua.hudyma.domain.creatures.enums.CreatureSkill.*;
@@ -155,19 +156,27 @@ public class HeroService {
     private final ArmyHeroService armyHeroService;
     private final HeroCreatureService heroCreatureService;
 
-    public String combineArtifact(String heroId) {
+    @Transactional
+    public String assembleArtifact(String heroId) {
         var hero = getHero(heroId);
-        var bodyInventoryMap = hero.getBodyInventoryMap();
-        var comboArtifact = detectBodyComboArtifacts(bodyInventoryMap);
-        var initialArtifactSlot = comboArtifact.getInitialArtifactSlot();
-        var artifactSlotSet = comboArtifact.getArtifactSlotSet();
+        var bodyInventoryMap = getOrCreateBodyInvMap(hero);
+        var comboArtifactCandidate = detectBodyComboArtifactComponents(bodyInventoryMap);
+        var initialArtifactSlot = comboArtifactCandidate.getInitialArtifactSlot();
+        ArtifactSlotDisposition comboArtifactCandidateSlotDisposition = null;
+        try {
+            comboArtifactCandidateSlotDisposition = ArtifactSlotDisposition
+                    .valueOf(comboArtifactCandidate.name());
+        } catch (IllegalArgumentException ignored) {
+            log.error(comboArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
+        }
+        var artifactSlotSet = comboArtifactCandidate.getArtifactSlotSet();
         ArtifactSlotDisposition comboArtifactSlotDisposition = null;
         try {
-            comboArtifactSlotDisposition = ArtifactSlotDisposition.valueOf(comboArtifact.name());
+            comboArtifactSlotDisposition = comboArtifactCandidateSlotDisposition;
         } catch (IllegalArgumentException ignored) {
-            log.error(comboArtifact + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
+            log.error(comboArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
-        if (comboArtifact != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+        if (comboArtifactCandidate != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
             bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                     ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
             var previousArtifact = bodyInventoryMap
@@ -176,11 +185,11 @@ public class HeroService {
             if (previousArtifact != null && previousArtifact != ArtifactSlotDisposition._LOCKED_SLOT_) {
                 backPackInventoryList.add(previousArtifact);
             }
-            return comboArtifact + " has been ASSEMBLED for " + hero.getName();
+            return comboArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
-            comboArtifact = detectMiscComboArtifacts(miscInventoryMap);
-            if (comboArtifact != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+            comboArtifactCandidate = detectMiscComboArtifactComponents(miscInventoryMap);
+            if (comboArtifactCandidate != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
                 miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                 ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
                 var previousArtifact = miscInventoryMap
@@ -189,13 +198,35 @@ public class HeroService {
                     var backPackInventoryList = getOrCreateBackpackInventoryList(hero);
                     backPackInventoryList.add(previousArtifact);
                 }
-                return comboArtifact + " has been ASSEMBLED for " + hero.getName();
+                return comboArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
             }
         }
         throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
     }
 
-    private ComboArtifact detectMiscComboArtifacts(
+    public String disassembleArtifact(String heroId) {
+        var hero = getHero(heroId);
+        if (!heroInventoriesContainAssembledArtifact(hero)){
+            throw new ArtifactNotFoundException("No assembled artifacts HAVE BEEN found");
+        }
+        return "found one";
+    }
+
+    private boolean heroInventoriesContainAssembledArtifact(Hero hero) {
+        var bodyInventoryMap = getOrCreateBodyInvMap(hero);
+        var miscInventoryMap = getOrCreateMiscInventoryMap(hero);
+        var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
+        var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
+        boolean bodyContaintsAssembly = bodyInvArtifacts
+                .stream()
+                .anyMatch(bodyInvArtifacts::contains);
+        boolean miscContainsAssembly = miscInvArtifacts
+                .stream()
+                .anyMatch(miscInvArtifacts::contains);
+        return bodyContaintsAssembly || miscContainsAssembly;
+    }
+
+    private ComboArtifact detectMiscComboArtifactComponents(
             Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap) {
         var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
         for (ComboArtifact combo : ComboArtifact.values()) {
@@ -207,7 +238,7 @@ public class HeroService {
         return ComboArtifact._NONE_;
     }
 
-    private ComboArtifact detectBodyComboArtifacts(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
+    private ComboArtifact detectBodyComboArtifactComponents(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
         var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
         for (ComboArtifact combo: ComboArtifact.values()) {
             var comboArtifactSet = getStringifiedComboArtifactSet(combo);

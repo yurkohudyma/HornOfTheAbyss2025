@@ -15,11 +15,18 @@ import ua.hudyma.service.HeroService;
 public class ArtifactController {
     private final HeroService heroService;
 
-    @GetMapping("/combine")
-    public ResponseEntity<String> combineArtifact
+    @GetMapping("/assemble")
+    public ResponseEntity<String> assembleArtifact
             (@RequestParam String heroId){
         return ResponseEntity.ok(heroService
-                .combineArtifact(heroId));
+                .assembleArtifact(heroId));
+    }
+
+    @GetMapping("/disassemble")
+    public ResponseEntity<String> disassembleArtifact
+            (@RequestParam String heroId){
+        return ResponseEntity.ok(heroService
+                .disassembleArtifact(heroId));
     }
 
     @PostMapping("/sacrifice")
