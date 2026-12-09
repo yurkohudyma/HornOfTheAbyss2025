@@ -31,7 +31,6 @@ import ua.hudyma.util.FixedSizeMap;
 
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static ua.hudyma.domain.creatures.enums.CreatureSkill.*;
@@ -206,24 +205,41 @@ public class HeroService {
 
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
-        if (!heroInventoriesContainAssembledArtifact(hero)){
-            throw new ArtifactNotFoundException("No assembled artifacts HAVE BEEN found");
-        }
-        return "found one";
+        return discoverAssebledArtifact(hero).name();
     }
 
-    private boolean heroInventoriesContainAssembledArtifact(Hero hero) {
+    private ComboArtifact discoverAssebledArtifact(Hero hero) {
         var bodyInventoryMap = getOrCreateBodyInvMap(hero);
         var miscInventoryMap = getOrCreateMiscInventoryMap(hero);
         var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
         var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
-        boolean bodyContaintsAssembly = bodyInvArtifacts
+        var comboArtifactsStringifiedSet = Arrays
+                .stream(ComboArtifact.values())
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
+        var bodyInvAssembledArtifactCandidate = bodyInvArtifacts
                 .stream()
-                .anyMatch(bodyInvArtifacts::contains);
-        boolean miscContainsAssembly = miscInvArtifacts
+                .filter(comboArtifactsStringifiedSet::contains)
+                //todo це фільтрування не знаходить збірний артефакт, дізнайся чому
+                .findFirst()
+                .orElse(ComboArtifact._NONE_.name());
+        ComboArtifact comboArtifact = null;
+        try {
+            comboArtifact = ComboArtifact.valueOf(bodyInvAssembledArtifactCandidate);
+        } catch (IllegalArgumentException ignored) {
+            log.error(bodyInvAssembledArtifactCandidate + " NOT found in " + ComboArtifact.class.getSimpleName() + " ENUM file");
+        }
+        var miscInvAssembledArtifactCandidate = miscInvArtifacts
                 .stream()
-                .anyMatch(miscInvArtifacts::contains);
-        return bodyContaintsAssembly || miscContainsAssembly;
+                .filter(comboArtifactsStringifiedSet::contains)
+                .findFirst()
+                .orElse(ComboArtifact._NONE_.name());
+        try {
+            comboArtifact = ComboArtifact.valueOf(miscInvAssembledArtifactCandidate);
+        } catch (IllegalArgumentException e) {
+            log.error(miscInvAssembledArtifactCandidate + " NOT found in " + ComboArtifact.class.getSimpleName() + " ENUM file");
+        }
+        return comboArtifact;
     }
 
     private ComboArtifact detectMiscComboArtifactComponents(
