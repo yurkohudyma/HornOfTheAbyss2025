@@ -11,6 +11,8 @@ public enum ArtifactSlotDisposition {
 
     _COMBO_ (_NOT_DEFINED_, null),//todo replace this stub by full list of combos
 
+    _NOT_FOUND_(_NOT_DEFINED_, null),
+
     _LOCKED_SLOT_(_LOCKED_SLOT, null),
     TOME_OF_EARTH_MAGIC (MISC_ANY,null),
     TOME_OF_AIR_MAGIC (MISC_ANY,null),

@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import ua.hudyma.domain.artifact.Artifact;
 import ua.hudyma.domain.artifact.ArtifactSlot;
 import ua.hudyma.domain.artifact.ArtifactSlotDisposition;
-import ua.hudyma.domain.artifact.ComboArtifact;
+import ua.hudyma.domain.artifact.AssembledArtifact;
+import ua.hudyma.domain.artifact.dto.AssembledArtifactDto;
 import ua.hudyma.domain.creatures.CreatureType;
 import ua.hudyma.domain.creatures.converter.CreatureTypeRegistry;
 import ua.hudyma.domain.creatures.dto.CreatureSlot;
@@ -33,6 +34,7 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
+import static ua.hudyma.domain.artifact.AssembledArtifact._NONE_;
 import static ua.hudyma.domain.creatures.enums.CreatureSkill.*;
 import static ua.hudyma.domain.heroes.HeroParams.*;
 import static ua.hudyma.domain.artifact.ArtifactSlot.*;
@@ -175,7 +177,7 @@ public class HeroService {
         } catch (IllegalArgumentException ignored) {
             log.error(comboArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
-        if (comboArtifactCandidate != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+        if (comboArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
             bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                     ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
             var previousArtifact = bodyInventoryMap
@@ -188,9 +190,9 @@ public class HeroService {
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
             comboArtifactCandidate = detectMiscComboArtifactComponents(miscInventoryMap);
-            if (comboArtifactCandidate != ComboArtifact._NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+            if (comboArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
                 miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
-                ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
+                        ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
                 var previousArtifact = miscInventoryMap
                         .put(initialArtifactSlot, comboArtifactSlotDisposition);
                 if (previousArtifact != null && previousArtifact != ArtifactSlotDisposition._LOCKED_SLOT_) {
@@ -205,67 +207,93 @@ public class HeroService {
 
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
-        return discoverAssebledArtifact(hero).name();
+        var assembledArtifactDto = discoverAssebledArtifact(hero);
+        var inventoryMap = assembledArtifactDto.isBodyInventory()
+                ? getOrCreateBodyInvMap(hero)
+                : getOrCreateMiscInventoryMap(hero);
+        var assembledArtifact = assembledArtifactDto.assembledArtifact();
+        var initialArtifactSlot = assembledArtifact.getInitialArtifactSlot();
+        var artifactSet = assembledArtifact.getArtifactSet();
+        var artifactSlotSet = assembledArtifact.getArtifactSlotSet();
+
+        //todo remove assembledArtifact from init slot
+        var disassembledArtifactSlotDisposition = artifactSet.stream()
+                .map(String::valueOf)
+                .map(ArtifactSlotDisposition::valueOf)
+                .filter(artifact -> artifact
+                        .getArtifactSlot()
+                        .equals(initialArtifactSlot))
+                .findFirst()
+                .orElse(ArtifactSlotDisposition._NOT_FOUND_);
+        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
+
+        //todo find all LOCKED slots and replace them with corresponding artifacts
+
+        return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
     }
 
-    private ComboArtifact discoverAssebledArtifact(Hero hero) {
+    private AssembledArtifactDto discoverAssebledArtifact(Hero hero) {
         var bodyInventoryMap = getOrCreateBodyInvMap(hero);
         var miscInventoryMap = getOrCreateMiscInventoryMap(hero);
         var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
         var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
-        var comboArtifactsStringifiedSet = Arrays
-                .stream(ComboArtifact.values())
+        var assembledArtifactsStringifiedSet = Arrays
+                .stream(AssembledArtifact.values())
                 .map(String::valueOf)
                 .collect(Collectors.toSet());
         var bodyInvAssembledArtifactCandidate = bodyInvArtifacts
                 .stream()
-                .filter(comboArtifactsStringifiedSet::contains)
-                //todo це фільтрування не знаходить збірний артефакт, дізнайся чому
-                .findFirst()
-                .orElse(ComboArtifact._NONE_.name());
-        ComboArtifact comboArtifact = null;
-        try {
-            comboArtifact = ComboArtifact.valueOf(bodyInvAssembledArtifactCandidate);
-        } catch (IllegalArgumentException ignored) {
-            log.error(bodyInvAssembledArtifactCandidate + " NOT found in " + ComboArtifact.class.getSimpleName() + " ENUM file");
+                .filter(assembledArtifactsStringifiedSet::contains)
+                .findFirst();
+        AssembledArtifact assembledArtifact = null;
+        if (bodyInvAssembledArtifactCandidate.isPresent()) {
+            try {
+                assembledArtifact = AssembledArtifact.valueOf(bodyInvAssembledArtifactCandidate.get());
+                return new AssembledArtifactDto(assembledArtifact, true);
+            } catch (IllegalArgumentException ignored) {
+                log.error(bodyInvAssembledArtifactCandidate + " NOT found in " + AssembledArtifact.class.getSimpleName() + " ENUM file");
+            }
         }
-        var miscInvAssembledArtifactCandidate = miscInvArtifacts
-                .stream()
-                .filter(comboArtifactsStringifiedSet::contains)
-                .findFirst()
-                .orElse(ComboArtifact._NONE_.name());
-        try {
-            comboArtifact = ComboArtifact.valueOf(miscInvAssembledArtifactCandidate);
-        } catch (IllegalArgumentException e) {
-            log.error(miscInvAssembledArtifactCandidate + " NOT found in " + ComboArtifact.class.getSimpleName() + " ENUM file");
+        else {
+            var miscInvAssembledArtifactCandidate = miscInvArtifacts
+                    .stream()
+                    .filter(assembledArtifactsStringifiedSet::contains)
+                    .findFirst()
+                    .orElse(_NONE_.name());
+            try {
+                assembledArtifact = AssembledArtifact.valueOf(miscInvAssembledArtifactCandidate);
+            } catch (IllegalArgumentException ignored) {
+                log.error(miscInvAssembledArtifactCandidate + " NOT found in " + AssembledArtifact.class.getSimpleName() + " ENUM file");
+            }
         }
-        return comboArtifact;
+        return new AssembledArtifactDto(assembledArtifact, false);
+
     }
 
-    private ComboArtifact detectMiscComboArtifactComponents(
+    private AssembledArtifact detectMiscComboArtifactComponents(
             Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap) {
         var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
-        for (ComboArtifact combo : ComboArtifact.values()) {
+        for (AssembledArtifact combo : AssembledArtifact.values()) {
             var comboArtifactSet = getStringifiedComboArtifactSet(combo);
             if (miscInvArtifacts.containsAll(comboArtifactSet)) {
                 return combo;
             }
         }
-        return ComboArtifact._NONE_;
+        return _NONE_;
     }
 
-    private ComboArtifact detectBodyComboArtifactComponents(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
+    private AssembledArtifact detectBodyComboArtifactComponents(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
         var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
-        for (ComboArtifact combo: ComboArtifact.values()) {
+        for (AssembledArtifact combo : AssembledArtifact.values()) {
             var comboArtifactSet = getStringifiedComboArtifactSet(combo);
-            if (bodyInvArtifacts.containsAll(comboArtifactSet)){
+            if (bodyInvArtifacts.containsAll(comboArtifactSet)) {
                 return combo;
             }
         }
-        return ComboArtifact._NONE_;
+        return _NONE_;
     }
 
-    private Set<String> getStringifiedComboArtifactSet(ComboArtifact combo) {
+    private Set<String> getStringifiedComboArtifactSet(AssembledArtifact combo) {
         return combo
                 .getArtifactSet()
                 .stream()

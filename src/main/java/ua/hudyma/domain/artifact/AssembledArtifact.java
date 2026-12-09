@@ -11,7 +11,7 @@ import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 
 @Getter
 @RequiredArgsConstructor
-public enum ComboArtifact {
+public enum AssembledArtifact {
 
     ADMIRAL_HAT(HELMET,
             Set.of(SEA_CAPTAINS_HAT, NECKLACE_OF_OCEAN_GUIDANCE),
