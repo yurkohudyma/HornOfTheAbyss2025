@@ -214,10 +214,19 @@ public class HeroService {
         var assembledArtifact = assembledArtifactDto.assembledArtifact();
         var initialArtifactSlot = assembledArtifact.getInitialArtifactSlot();
         var artifactSet = assembledArtifact.getArtifactSet();
+        var stringifiedArtifactSet = artifactSet.stream().map(String::valueOf).collect(Collectors.toSet());
         var artifactSlotSet = assembledArtifact.getArtifactSlotSet();
 
-        //todo remove assembledArtifact from init slot
-        var disassembledArtifactSlotDisposition = artifactSet.stream()
+        //todo find all LOCKED slots and replace them with corresponding artifacts
+
+        inventoryMap.replaceAll( (slot, position) ->
+                artifactSlotSet.contains(slot) && slot.equals(_LOCKED_SLOT)
+                        ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
+                        : position);
+
+        //replace assembledArtifact from init slot with the main artifact of the combination
+        var disassembledArtifactSlotDisposition = artifactSet
+                .stream()
                 .map(String::valueOf)
                 .map(ArtifactSlotDisposition::valueOf)
                 .filter(artifact -> artifact
@@ -226,10 +235,17 @@ public class HeroService {
                 .findFirst()
                 .orElse(ArtifactSlotDisposition._NOT_FOUND_);
         inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
-
-        //todo find all LOCKED slots and replace them with corresponding artifacts
-
         return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
+    }
+    private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> artifactSet) {
+        return ArtifactSlotDisposition.valueOf(Arrays
+                .stream(ArtifactSlotDisposition
+                        .values())
+                .map(String::valueOf)
+                .filter(slott -> slot.name().equals(slott))
+                .filter(artifactSet::contains)
+                .findFirst()
+                .orElse(ArtifactSlotDisposition._NOT_FOUND_.name()));
     }
 
     private AssembledArtifactDto discoverAssebledArtifact(Hero hero) {
@@ -492,7 +508,7 @@ public class HeroService {
             number = 0;
             inventoryPresetDto = new InventoryPresetDto(number, bodyInventoryMap, miscInventoryMap);
             inventoryPresetList.add(number, inventoryPresetDto);
-        } else if (inventoryPresetList.size() == 0) {
+        } else if (inventoryPresetList.isEmpty()) {
             log.warn("Preset is empty, starting from 0 index");
             number = 0;
             inventoryPresetDto = new InventoryPresetDto(number, bodyInventoryMap, miscInventoryMap);
