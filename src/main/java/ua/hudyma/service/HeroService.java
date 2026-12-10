@@ -205,6 +205,7 @@ public class HeroService {
         throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
     }
 
+    @Transactional
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var assembledArtifactDto = discoverAssebledArtifact(hero);
@@ -217,7 +218,8 @@ public class HeroService {
         var stringifiedArtifactSet = artifactSet.stream().map(String::valueOf).collect(Collectors.toSet());
         var artifactSlotSet = assembledArtifact.getArtifactSlotSet();
 
-        //todo find all LOCKED slots and replace them with corresponding artifacts
+        //todo коротче ця функція не замінює другорядний слот з LOCKED на відповідний артефакт
+        //todo в даному випадку HELMET -> SEA_CAPTAINS, але NECKLACE залишається LOCKED
 
         inventoryMap.replaceAll( (slot, position) ->
                 artifactSlotSet.contains(slot) && slot.equals(_LOCKED_SLOT)
@@ -237,15 +239,14 @@ public class HeroService {
         inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
         return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
     }
-    private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> artifactSet) {
+    private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
         return ArtifactSlotDisposition.valueOf(Arrays
-                .stream(ArtifactSlotDisposition
-                        .values())
+                .stream(ArtifactSlotDisposition.values())
+                .filter(disposition -> slot.name().equals(disposition.getArtifactSlot().name()))
                 .map(String::valueOf)
-                .filter(slott -> slot.name().equals(slott))
-                .filter(artifactSet::contains)
+                .filter(stringifiedArtifactSet::contains)
                 .findFirst()
-                .orElse(ArtifactSlotDisposition._NOT_FOUND_.name()));
+                .orElse("_NOT_FOUND_"));
     }
 
     private AssembledArtifactDto discoverAssebledArtifact(Hero hero) {
