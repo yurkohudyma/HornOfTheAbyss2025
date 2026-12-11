@@ -14,9 +14,13 @@ import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 public enum AssembledArtifact {
 
     ADMIRAL_HAT(HELMET,
-            Set.of(SEA_CAPTAINS_HAT, NECKLACE_OF_OCEAN_GUIDANCE),
+            Set.of(
+                    SEA_CAPTAINS_HAT,
+                    NECKLACE_OF_OCEAN_GUIDANCE),
             MAP_MODIFIER,
-            Set.of(HELMET, NECKLACE)), //In addition to the regular bonuses, the Admiral's Hat gives these advantages:
+            Set.of(
+                    HELMET,
+                    NECKLACE)), //In addition to the regular bonuses, the Admiral's Hat gives these advantages:
     //No penalty when boarding / disembarking from a boat.
     //Converts Movement points between land and sea.
     //Component effects: Hero sea movement + 1500; expert spells Summon Boat and Scuttle Boat; protects army in whirlpools.

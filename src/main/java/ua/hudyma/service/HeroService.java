@@ -221,13 +221,15 @@ public class HeroService {
         //todo коротче ця функція не замінює другорядний слот з LOCKED на відповідний артефакт
         //todo в даному випадку HELMET -> SEA_CAPTAINS, але NECKLACE залишається LOCKED
 
-        inventoryMap.replaceAll( (slot, position) ->
+        /*inventoryMap.replaceAll( (slot, position) ->
                 artifactSlotSet.contains(slot) && slot.equals(_LOCKED_SLOT)
                         ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
-                        : position);
+                        : position);*/
+
+        replaceAllSlotWithDisassembledArtifacts(inventoryMap, artifactSlotSet, artifactSet);
 
         //replace assembledArtifact from init slot with the main artifact of the combination
-        var disassembledArtifactSlotDisposition = artifactSet
+        /*var disassembledArtifactSlotDisposition = artifactSet
                 .stream()
                 .map(String::valueOf)
                 .map(ArtifactSlotDisposition::valueOf)
@@ -236,9 +238,23 @@ public class HeroService {
                         .equals(initialArtifactSlot))
                 .findFirst()
                 .orElse(ArtifactSlotDisposition._NOT_FOUND_);
-        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
+        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);*/
         return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
     }
+
+    private void replaceAllSlotWithDisassembledArtifacts(
+            Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap,
+            Set<ArtifactSlot> artifactSlotSet,
+            Set<Artifact> artifactSet) {
+
+
+        Arrays
+                .stream(ArtifactSlotDisposition.values())
+                .filter(slot -> slot.getArtifactSlot().equals(null));
+        //todo закінчити метод
+
+    }
+
     private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
         return ArtifactSlotDisposition.valueOf(Arrays
                 .stream(ArtifactSlotDisposition.values())
