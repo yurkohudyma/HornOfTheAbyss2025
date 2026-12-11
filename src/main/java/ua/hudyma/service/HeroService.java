@@ -205,7 +205,7 @@ public class HeroService {
         throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
     }
 
-    @Transactional
+    //@Transactional
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var assembledArtifactDto = discoverAssebledArtifact(hero);
@@ -225,7 +225,7 @@ public class HeroService {
 
         //replace all LOCKED slots with corresponding original artifacts
         inventoryMap.replaceAll( (slot, position) ->
-                artifactSlotSet.contains(slot) && slot.equals(_LOCKED_SLOT)
+                slot.equals(_LOCKED_SLOT) && artifactSlotSet.contains(slot)
                         ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
                         : position);
 
@@ -254,30 +254,6 @@ public class HeroService {
 
     //todo 1) забрати збірний артефакт, замість нього поставити головний (головний позначений як initialSlot)
     //todo 2) знайти в mapInventory всі слоти, які є ArtifactSet i є LOCKED_SLOT, замінити на оригінальні
-
-
-    /*private void replaceAllSlotsWithDisassembledArtifacts(
-            Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap,
-            Set<ArtifactSlot> artifactSlotSet) {
-
-        for (ArtifactSlot artifactSlot : artifactSlotSet) { //todo пройтися по всіх забуканих слотах для асембла
-            var artifactsForSelectedSlot = Arrays
-                    .stream(ArtifactSlotDisposition.values()) //todo вибрати з Позицій ті константи,
-                    .filter(slot -> slot
-                            .getArtifactSlot()
-                            .equals(artifactSlot)) //todo чиї слоти з обраним співпадають
-                    .toList();
-
-            for (Map.Entry<ArtifactSlot, ArtifactSlotDisposition> entry: inventoryMap.entrySet()){
-                for (ArtifactSlotDisposition slot : artifactsForSelectedSlot){
-                    if (slot.equals(entry.getValue()) && entry.getKey().equals(_LOCKED_SLOT)){
-                        entry.setValue(slot);
-                    }
-                }
-            }
-
-        }
-    }*/
 
     private ArtifactSlotDisposition discoverDispositionBySlot(
             ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
