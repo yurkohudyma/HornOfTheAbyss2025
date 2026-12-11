@@ -161,7 +161,7 @@ public class HeroService {
     public String assembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var bodyInventoryMap = getOrCreateBodyInvMap(hero);
-        var comboArtifactCandidate = detectBodyComboArtifactComponents(bodyInventoryMap);
+        var comboArtifactCandidate = detectBodyAssembledArtifactComponents(bodyInventoryMap);
         var initialArtifactSlot = comboArtifactCandidate.getInitialArtifactSlot();
         ArtifactSlotDisposition comboArtifactCandidateSlotDisposition = null;
         try {
@@ -189,7 +189,7 @@ public class HeroService {
             return comboArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
-            comboArtifactCandidate = detectMiscComboArtifactComponents(miscInventoryMap);
+            comboArtifactCandidate = detectMiscAssembledArtifactComponents(miscInventoryMap);
             if (comboArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
                 miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                         ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
@@ -209,27 +209,28 @@ public class HeroService {
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var assembledArtifactDto = discoverAssebledArtifact(hero);
-        var inventoryMap = assembledArtifactDto.isBodyInventory()
+        var isBodyInventory = assembledArtifactDto.isBodyInventory();
+        var inventoryMap = isBodyInventory
                 ? getOrCreateBodyInvMap(hero)
                 : getOrCreateMiscInventoryMap(hero);
         var assembledArtifact = assembledArtifactDto.assembledArtifact();
         var initialArtifactSlot = assembledArtifact.getInitialArtifactSlot();
         var artifactSet = assembledArtifact.getArtifactSet();
-        var stringifiedArtifactSet = artifactSet.stream().map(String::valueOf).collect(Collectors.toSet());
+        var stringifiedArtifactSet = artifactSet
+                .stream()
+                .map(String::valueOf)
+                .collect(Collectors.toSet());
         var artifactSlotSet = assembledArtifact.getArtifactSlotSet();
 
-        //todo коротче ця функція не замінює другорядний слот з LOCKED на відповідний артефакт
-        //todo в даному випадку HELMET -> SEA_CAPTAINS, але NECKLACE залишається LOCKED
 
-        /*inventoryMap.replaceAll( (slot, position) ->
+        //replace all LOCKED slots with corresponding original artifacts
+        inventoryMap.replaceAll( (slot, position) ->
                 artifactSlotSet.contains(slot) && slot.equals(_LOCKED_SLOT)
                         ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
-                        : position);*/
-
-        replaceAllSlotWithDisassembledArtifacts(inventoryMap, artifactSlotSet);
+                        : position);
 
         //replace assembledArtifact from init slot with the main artifact of the combination
-        /*var disassembledArtifactSlotDisposition = artifactSet
+        var disassembledArtifactSlotDisposition = artifactSet
                 .stream()
                 .map(String::valueOf)
                 .map(ArtifactSlotDisposition::valueOf)
@@ -238,11 +239,24 @@ public class HeroService {
                         .equals(initialArtifactSlot))
                 .findFirst()
                 .orElse(ArtifactSlotDisposition._NOT_FOUND_);
-        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);*/
+
+        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
+
+        if (isBodyInventory){
+            hero.setBodyInventoryMap(inventoryMap);
+        }
+        else {
+            hero.setMiscInventoryMap(inventoryMap);
+        }
+
         return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
     }
 
-    private void replaceAllSlotWithDisassembledArtifacts(
+    //todo 1) забрати збірний артефакт, замість нього поставити головний (головний позначений як initialSlot)
+    //todo 2) знайти в mapInventory всі слоти, які є ArtifactSet i є LOCKED_SLOT, замінити на оригінальні
+
+
+    /*private void replaceAllSlotsWithDisassembledArtifacts(
             Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap,
             Set<ArtifactSlot> artifactSlotSet) {
 
@@ -263,9 +277,10 @@ public class HeroService {
             }
 
         }
-    }
+    }*/
 
-    private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
+    private ArtifactSlotDisposition discoverDispositionBySlot(
+            ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
         return ArtifactSlotDisposition.valueOf(Arrays
                 .stream(ArtifactSlotDisposition.values())
                 .filter(disposition -> slot.name().equals(disposition.getArtifactSlot().name()))
@@ -313,11 +328,11 @@ public class HeroService {
 
     }
 
-    private AssembledArtifact detectMiscComboArtifactComponents(
+    private AssembledArtifact detectMiscAssembledArtifactComponents(
             Map<ArtifactSlot, ArtifactSlotDisposition> miscInventoryMap) {
         var miscInvArtifacts = getStringifiedMapValuesSet(miscInventoryMap);
         for (AssembledArtifact combo : AssembledArtifact.values()) {
-            var comboArtifactSet = getStringifiedComboArtifactSet(combo);
+            var comboArtifactSet = getStringifiedAssembledArtifactSet(combo);
             if (miscInvArtifacts.containsAll(comboArtifactSet)) {
                 return combo;
             }
@@ -325,18 +340,18 @@ public class HeroService {
         return _NONE_;
     }
 
-    private AssembledArtifact detectBodyComboArtifactComponents(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
+    private AssembledArtifact detectBodyAssembledArtifactComponents(Map<ArtifactSlot, ArtifactSlotDisposition> bodyInventoryMap) {
         var bodyInvArtifacts = getStringifiedMapValuesSet(bodyInventoryMap);
-        for (AssembledArtifact combo : AssembledArtifact.values()) {
-            var comboArtifactSet = getStringifiedComboArtifactSet(combo);
-            if (bodyInvArtifacts.containsAll(comboArtifactSet)) {
-                return combo;
+        for (AssembledArtifact assembly : AssembledArtifact.values()) {
+            var assembledArtifactSet = getStringifiedAssembledArtifactSet(assembly);
+            if (bodyInvArtifacts.containsAll(assembledArtifactSet)) {
+                return assembly;
             }
         }
         return _NONE_;
     }
 
-    private Set<String> getStringifiedComboArtifactSet(AssembledArtifact combo) {
+    private Set<String> getStringifiedAssembledArtifactSet(AssembledArtifact combo) {
         return combo
                 .getArtifactSet()
                 .stream()

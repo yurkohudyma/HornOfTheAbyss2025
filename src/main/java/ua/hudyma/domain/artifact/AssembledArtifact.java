@@ -13,12 +13,12 @@ import static ua.hudyma.domain.artifact.ArtifactSlot.*;
 @RequiredArgsConstructor
 public enum AssembledArtifact {
 
-    ADMIRAL_HAT(HELMET,
-            Set.of(
+    ADMIRAL_HAT(HELMET, //initialArtifactSlot
+            Set.of( //artifactSet
                     SEA_CAPTAINS_HAT,
                     NECKLACE_OF_OCEAN_GUIDANCE),
             MAP_MODIFIER,
-            Set.of(
+            Set.of( //artifactSlotSet
                     HELMET,
                     NECKLACE)), //In addition to the regular bonuses, the Admiral's Hat gives these advantages:
     //No penalty when boarding / disembarking from a boat.
