@@ -246,22 +246,22 @@ public class HeroService {
             Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap,
             Set<ArtifactSlot> artifactSlotSet) {
 
-        for (ArtifactSlot artifactSlot : artifactSlotSet) {
+        for (ArtifactSlot artifactSlot : artifactSlotSet) { //todo пройтися по всіх забуканих слотах для асембла
             var artifactsForSelectedSlot = Arrays
-                    .stream(ArtifactSlotDisposition.values())
+                    .stream(ArtifactSlotDisposition.values()) //todo вибрати з Позицій ті константи,
                     .filter(slot -> slot
                             .getArtifactSlot()
-                            .equals(artifactSlot))
-                    .map(String::valueOf)
-                    .filter(slotStr -> slotStr.equals("_LOCKED_SLOT"))
-                    .findFirst()
-                    .orElse("_NOT_FOUND_");
+                            .equals(artifactSlot)) //todo чиї слоти з обраним співпадають
+                    .toList();
 
-            if (!artifactsForSelectedSlot.equals("_NOT_FOUND_")){
-                inventoryMap
-                        .replace(artifactSlot, ArtifactSlotDisposition
-                                .valueOf(artifactsForSelectedSlot));
+            for (Map.Entry<ArtifactSlot, ArtifactSlotDisposition> entry: inventoryMap.entrySet()){
+                for (ArtifactSlotDisposition slot : artifactsForSelectedSlot){
+                    if (slot.equals(entry.getValue()) && entry.getKey().equals(_LOCKED_SLOT)){
+                        entry.setValue(slot);
+                    }
+                }
             }
+
         }
     }
 
