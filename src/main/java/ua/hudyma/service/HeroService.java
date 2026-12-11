@@ -226,7 +226,7 @@ public class HeroService {
                         ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
                         : position);*/
 
-        replaceAllSlotWithDisassembledArtifacts(inventoryMap, artifactSlotSet, artifactSet);
+        replaceAllSlotWithDisassembledArtifacts(inventoryMap, artifactSlotSet);
 
         //replace assembledArtifact from init slot with the main artifact of the combination
         /*var disassembledArtifactSlotDisposition = artifactSet
@@ -244,15 +244,25 @@ public class HeroService {
 
     private void replaceAllSlotWithDisassembledArtifacts(
             Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap,
-            Set<ArtifactSlot> artifactSlotSet,
-            Set<Artifact> artifactSet) {
+            Set<ArtifactSlot> artifactSlotSet) {
 
+        for (ArtifactSlot artifactSlot : artifactSlotSet) {
+            var artifactsForSelectedSlot = Arrays
+                    .stream(ArtifactSlotDisposition.values())
+                    .filter(slot -> slot
+                            .getArtifactSlot()
+                            .equals(artifactSlot))
+                    .map(String::valueOf)
+                    .filter(slotStr -> slotStr.equals("_LOCKED_SLOT"))
+                    .findFirst()
+                    .orElse("_NOT_FOUND_");
 
-        Arrays
-                .stream(ArtifactSlotDisposition.values())
-                .filter(slot -> slot.getArtifactSlot().equals(null));
-        //todo закінчити метод
-
+            if (!artifactsForSelectedSlot.equals("_NOT_FOUND_")){
+                inventoryMap
+                        .replace(artifactSlot, ArtifactSlotDisposition
+                                .valueOf(artifactsForSelectedSlot));
+            }
+        }
     }
 
     private ArtifactSlotDisposition discoverDispositionBySlot(ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
