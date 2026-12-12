@@ -161,23 +161,23 @@ public class HeroService {
     public String assembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var bodyInventoryMap = getOrCreateBodyInvMap(hero);
-        var comboArtifactCandidate = detectBodyAssembledArtifactComponents(bodyInventoryMap);
-        var initialArtifactSlot = comboArtifactCandidate.getInitialArtifactSlot();
-        ArtifactSlotDisposition comboArtifactCandidateSlotDisposition = null;
+        var assembledArtifactCandidate = detectBodyAssembledArtifactComponents(bodyInventoryMap);
+        var initialArtifactSlot = assembledArtifactCandidate.getInitialArtifactSlot();
+        ArtifactSlotDisposition assembledArtifactCandidateSlotDisposition = null;
         try {
-            comboArtifactCandidateSlotDisposition = ArtifactSlotDisposition
-                    .valueOf(comboArtifactCandidate.name());
+            assembledArtifactCandidateSlotDisposition = ArtifactSlotDisposition
+                    .valueOf(assembledArtifactCandidate.name());
         } catch (IllegalArgumentException ignored) {
-            log.error(comboArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
+            log.error(assembledArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
-        var artifactSlotSet = comboArtifactCandidate.getArtifactSlotSet();
+        var artifactSlotSet = assembledArtifactCandidate.getArtifactSlotSet();
         ArtifactSlotDisposition comboArtifactSlotDisposition = null;
         try {
-            comboArtifactSlotDisposition = comboArtifactCandidateSlotDisposition;
+            comboArtifactSlotDisposition = assembledArtifactCandidateSlotDisposition;
         } catch (IllegalArgumentException ignored) {
-            log.error(comboArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
+            log.error(assembledArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
-        if (comboArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+        if (assembledArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
             bodyInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                     ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
             var previousArtifact = bodyInventoryMap
@@ -186,11 +186,11 @@ public class HeroService {
             if (previousArtifact != null && previousArtifact != ArtifactSlotDisposition._LOCKED_SLOT_) {
                 backPackInventoryList.add(previousArtifact);
             }
-            return comboArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
+            return assembledArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
-            comboArtifactCandidate = detectMiscAssembledArtifactComponents(miscInventoryMap);
-            if (comboArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
+            assembledArtifactCandidate = detectMiscAssembledArtifactComponents(miscInventoryMap);
+            if (assembledArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
                 miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                         ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
                 var previousArtifact = miscInventoryMap
@@ -199,7 +199,7 @@ public class HeroService {
                     var backPackInventoryList = getOrCreateBackpackInventoryList(hero);
                     backPackInventoryList.add(previousArtifact);
                 }
-                return comboArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
+                return assembledArtifactCandidate + " has been ASSEMBLED for " + hero.getName();
             }
         }
         throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
@@ -214,56 +214,12 @@ public class HeroService {
                 ? getOrCreateBodyInvMap(hero)
                 : getOrCreateMiscInventoryMap(hero);
         var assembledArtifact = assembledArtifactDto.assembledArtifact();
-        var initialArtifactSlot = assembledArtifact.getInitialArtifactSlot();
-        var artifactSet = assembledArtifact.getArtifactSet();
-        var stringifiedArtifactSet = artifactSet
-                .stream()
-                .map(String::valueOf)
-                .collect(Collectors.toSet());
-        var artifactSlotSet = assembledArtifact.getArtifactSlotSet();
+        var artifactPositionMap = assembledArtifact.getArtifactPositionMap();
 
-
-        //replace all LOCKED slots with corresponding original artifacts
-        inventoryMap.replaceAll( (slot, position) ->
-                slot.equals(_LOCKED_SLOT) && artifactSlotSet.contains(slot)
-                        ? discoverDispositionBySlot(slot, stringifiedArtifactSet)
-                        : position);
-
-        //replace assembledArtifact from init slot with the main artifact of the combination
-        var disassembledArtifactSlotDisposition = artifactSet
-                .stream()
-                .map(String::valueOf)
-                .map(ArtifactSlotDisposition::valueOf)
-                .filter(artifact -> artifact
-                        .getArtifactSlot()
-                        .equals(initialArtifactSlot))
-                .findFirst()
-                .orElse(ArtifactSlotDisposition._NOT_FOUND_);
-
-        inventoryMap.put(initialArtifactSlot, disassembledArtifactSlotDisposition);
-
-        if (isBodyInventory){
-            hero.setBodyInventoryMap(inventoryMap);
+        for (Map.Entry<ArtifactSlot, ArtifactSlotDisposition> entry : artifactPositionMap.entrySet()){
+            inventoryMap.replace(entry.getKey(), entry.getValue());
         }
-        else {
-            hero.setMiscInventoryMap(inventoryMap);
-        }
-
         return assembledArtifact + " HAS been DISASSEMBLED for " + hero.getName();
-    }
-
-    //todo 1) забрати збірний артефакт, замість нього поставити головний (головний позначений як initialSlot)
-    //todo 2) знайти в mapInventory всі слоти, які є ArtifactSet i є LOCKED_SLOT, замінити на оригінальні
-
-    private ArtifactSlotDisposition discoverDispositionBySlot(
-            ArtifactSlot slot, Set<String> stringifiedArtifactSet) {
-        return ArtifactSlotDisposition.valueOf(Arrays
-                .stream(ArtifactSlotDisposition.values())
-                .filter(disposition -> slot.name().equals(disposition.getArtifactSlot().name()))
-                .map(String::valueOf)
-                .filter(stringifiedArtifactSet::contains)
-                .findFirst()
-                .orElse("_NOT_FOUND_"));
     }
 
     private AssembledArtifactDto discoverAssebledArtifact(Hero hero) {
