@@ -162,6 +162,8 @@ public class HeroService {
         var hero = getHero(heroId);
         var bodyInventoryMap = getOrCreateBodyInvMap(hero);
         var assembledArtifactCandidate = detectBodyAssembledArtifactComponents(bodyInventoryMap);
+        var artifactSlotSet = assembledArtifactCandidate.getArtifactSlotSet();
+        checkIfAnyAssembledArtifactSlotIsLocked(artifactSlotSet, bodyInventoryMap);
         var initialArtifactSlot = assembledArtifactCandidate.getInitialArtifactSlot();
         ArtifactSlotDisposition assembledArtifactCandidateSlotDisposition = null;
         try {
@@ -170,7 +172,6 @@ public class HeroService {
         } catch (IllegalArgumentException ignored) {
             log.error(assembledArtifactCandidate + " NOT found in " + ArtifactSlotDisposition.class.getSimpleName() + " ENUM file");
         }
-        var artifactSlotSet = assembledArtifactCandidate.getArtifactSlotSet();
         ArtifactSlotDisposition comboArtifactSlotDisposition = null;
         try {
             comboArtifactSlotDisposition = assembledArtifactCandidateSlotDisposition;
@@ -190,6 +191,7 @@ public class HeroService {
         } else {
             var miscInventoryMap = hero.getMiscInventoryMap();
             assembledArtifactCandidate = detectMiscAssembledArtifactComponents(miscInventoryMap);
+            checkIfAnyAssembledArtifactSlotIsLocked(artifactSlotSet, miscInventoryMap);
             if (assembledArtifactCandidate != _NONE_ && initialArtifactSlot != _NOT_DEFINED_) {
                 miscInventoryMap.replaceAll((slot, position) -> artifactSlotSet.contains(slot)
                         ? ArtifactSlotDisposition._LOCKED_SLOT_ : position);
@@ -205,7 +207,18 @@ public class HeroService {
         throw new ArtifactNotFoundException("No suitable combination for assembly HAS BEEN found");
     }
 
-    //@Transactional
+    private static void checkIfAnyAssembledArtifactSlotIsLocked(
+            Set<ArtifactSlot> artifactSlotSet,
+            Map<ArtifactSlot, ArtifactSlotDisposition> inventoryMap) {
+        for (ArtifactSlot slot : artifactSlotSet){
+            if (inventoryMap.get(slot).equals(ArtifactSlotDisposition._LOCKED_SLOT_)){
+                throw new ArtifactFreeSlotMissingException("Required artifact slot " + slot.name() +
+                        " is probably LOCKED by other assembled artifact");
+            }
+        }
+    }
+
+    @Transactional
     public String disassembleArtifact(String heroId) {
         var hero = getHero(heroId);
         var assembledArtifactDto = discoverAssebledArtifact(hero);
